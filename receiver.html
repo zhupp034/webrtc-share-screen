@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC 投屏 - 接收方</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 90%;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 14px;
+        }
+
+        .password-input-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-toggle-btn {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 16px;
+            color: #666;
+            border-radius: 4px;
+            transition: color 0.3s ease;
+        }
+
+        .password-toggle-btn:hover {
+            color: #333;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn.secondary {
+            background: #2196F3;
+        }
+
+        .btn.secondary:hover {
+            background: #1976D2;
+        }
+
+        .btn.danger {
+            background: #f44336;
+        }
+
+        .btn.danger:hover {
+            background: #d32f2f;
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .video-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .video-box {
+            flex: 1;
+            min-width: 300px;
+            max-width: 600px;
+        }
+
+        .video-box h3 {
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        video {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            background: #000;
+        }
+        
+        /* 全屏模式样式 */
+        :fullscreen video {
+            width: 100vw;
+            height: 100vh;
+            max-width: none;
+            border-radius: 0;
+        }
+        
+        :-webkit-full-screen video {
+            width: 100vw;
+            height: 100vh;
+            max-width: none;
+            border-radius: 0;
+        }
+        
+        :-ms-fullscreen video {
+            width: 100vw;
+            height: 100vh;
+            max-width: none;
+            border-radius: 0;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid #4CAF50;
+        }
+
+        .status.error {
+            border-left-color: #f44336;
+        }
+
+        .log {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .room-info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .room-id-display {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #fff;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            word-break: break-all;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                width: 95%;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .video-container {
+                flex-direction: column;
+            }
+
+            .video-box {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📺 WebRTC 投屏 - 接收方</h1>
+        
+        <div class="room-info">
+            <h3>当前房间信息</h3>
+            <p>房间ID: <span id="current-room-id">未连接</span></p>
+        </div>
+        
+        <div class="control-group">
+            <label>房间ID（输入发送方的房间ID，4位数字）：</label>
+            <div class="password-input-container">
+                <input type="password" id="receiver-room-id" class="input-field" placeholder="例如：1234" maxlength="4">
+                <button type="button" class="password-toggle-btn" onclick="toggleRoomIdVisibility('receiver-room-id', this)">👁️</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <button class="btn" onclick="joinRoom()">🚀 加入房间</button>
+            <button class="btn danger" onclick="leaveRoom()">🚪 离开房间</button>
+            <button class="btn secondary" id="toggle-fullscreen" onclick="toggleFullscreen()">🖥️ 全屏</button>
+        </div>
+
+        <div class="video-container">
+            <div class="video-box">
+                <h3>远程屏幕</h3>
+                <video id="remoteVideo" autoplay playsinline></video>
+            </div>
+        </div>
+
+        <div id="status" class="status hidden"></div>
+        
+        <div class="log">
+            <div id="log-content"></div>
+        </div>
+    </div>
+
+    <script src="client.js"></script>
+    <script>
+        function log(message) {
+            const logContent = document.getElementById('log-content');
+            const timestamp = new Date().toLocaleTimeString();
+            logContent.innerHTML += `[${timestamp}] ${message}<br>`;
+            logContent.scrollTop = logContent.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log-content').innerHTML = '';
+        }
+
+        function showStatus(message, isError = false) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status' + (isError ? ' error' : '');
+            status.classList.remove('hidden');
+            
+            if (!isError) {
+                setTimeout(() => {
+                    status.classList.add('hidden');
+                }, 3000);
+            }
+        }
+
+        function hideStatus() {
+            document.getElementById('status').classList.add('hidden');
+        }
+
+        function toggleFullscreen() {
+            const remoteVideo = document.getElementById('remoteVideo');
+            const fullscreenBtn = document.getElementById('toggle-fullscreen');
+            
+            if (!remoteVideo) {
+                log('视频元素未找到');
+                return;
+            }
+            
+            // 检查当前是否处于全屏模式
+            if (!document.fullscreenElement) {
+                // 进入全屏模式
+                if (remoteVideo.requestFullscreen) {
+                    remoteVideo.requestFullscreen();
+                } else if (remoteVideo.webkitRequestFullscreen) {
+                    // Safari 浏览器
+                    remoteVideo.webkitRequestFullscreen();
+                } else if (remoteVideo.msRequestFullscreen) {
+                    // IE 浏览器
+                    remoteVideo.msRequestFullscreen();
+                }
+                fullscreenBtn.textContent = '🗖 退出全屏';
+                log('已进入全屏模式');
+            } else {
+                // 退出全屏模式
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    // Safari 浏览器
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) {
+                    // IE 浏览器
+                    document.msExitFullscreen();
+                }
+                fullscreenBtn.textContent = '🖥️ 全屏';
+                log('已退出全屏模式');
+            }
+        }
+        
+        // 监听全屏状态变化
+        document.addEventListener('fullscreenchange', function() {
+            const fullscreenBtn = document.getElementById('toggle-fullscreen');
+            if (!document.fullscreenElement) {
+                fullscreenBtn.textContent = '🖥️ 全屏';
+            }
+        });
+        
+        // 监听 Safari 全屏状态变化
+        document.addEventListener('webkitfullscreenchange', function() {
+            const fullscreenBtn = document.getElementById('toggle-fullscreen');
+            if (!document.webkitFullscreenElement) {
+                fullscreenBtn.textContent = '🖥️ 全屏';
+            }
+        });
+
+        window.onload = function() {
+            log('WebRTC 接收方页面已加载');
+            showStatus('请输入房间ID或使用自动生成的ID');
+            
+            // 生成随机房间ID
+            generateRandomRoomId();
+        };
+
+        function generateRandomRoomId() {
+            // 基于时间戳生成房间ID，避免重复
+            const now = new Date();
+            const timestamp = now.getTime(); // 13位时间戳
+            const roomId = (timestamp % 9000 + 1000).toString(); // 取时间戳后4位，范围1000-9999
+            
+            // 设置房间ID到输入框
+            const roomIdInput = document.getElementById('receiver-room-id');
+            if (roomIdInput) {
+                roomIdInput.value = roomId;
+                log('已生成房间ID: ' + roomId + '（基于时间生成，几乎不可能重复，请将此ID告诉投屏方）');
+                
+                // 更新显示的房间ID
+                document.getElementById('current-room-id').textContent = roomId;
+                
+                // 立即显示房间ID，便于用户编辑
+                roomIdInput.type = 'text';
+                const toggleBtn = roomIdInput.nextElementSibling;
+                if (toggleBtn) {
+                    toggleBtn.textContent = '🙈';
+                    toggleBtn.title = '隐藏房间ID';
+                }
+            }
+        }
+
+        // 显示/隐藏房间ID的切换函数
+        function toggleRoomIdVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                button.textContent = '🙈';
+                button.title = '隐藏房间ID';
+            } else {
+                input.type = 'password';
+                button.textContent = '👁️';
+                button.title = '显示房间ID';
+            }
+        }
+    </script>
+</body>
+</html>

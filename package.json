@@ -1,0 +1,29 @@
+{
+  "name": "webrtc-screen-share",
+  "version": "1.0.0",
+  "description": "基于WebRTC的1v1屏幕共享应用（HTTP轮询版本）",
+  "main": "http-signaling-server.js",
+  "scripts": {
+    "start": "node http-signaling-server.js",
+    "dev": "nodemon http-signaling-server.js",
+    "start-ws": "node signaling-server.js",
+    "test": "echo \"请在浏览器中打开index.html进行测试\" && exit 1"
+  },
+  "keywords": [
+    "webrtc",
+    "screen-share",
+    "peer-to-peer",
+    "http-polling"
+  ],
+  "author": "AI Assistant",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.14.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
